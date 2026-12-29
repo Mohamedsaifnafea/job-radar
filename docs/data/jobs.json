@@ -1,17 +1,45 @@
 {
- "jobs": [],
- "last_run": "2026-12-29T23:20:26.324325+00:00",
+ "jobs": [
+  {
+   "title": "Internship for Operations Engineer-Smart Home",
+   "company": "STIPS",
+   "location": "Egypt",
+   "url": "https://www.founditgulf.com/job/internship-for-operations-engineer-smart-home-stips-egypt-70475545",
+   "source": "Foundit (via Google for Jobs)",
+   "posted_at": "2026-12-28T17:48:04+00:00",
+   "deadline": "2027-02-10T18:30:00+00:00",
+   "origin": "aggregator",
+   "verified": true,
+   "verification": "Verified: date published on the application page; page is live",
+   "type": "Internship",
+   "specializations": [
+    "Mechanical / Power"
+   ],
+   "final_year": false,
+   "eligibility": "STIPS is offering an exciting Operations Engineer Internship for fresh engineering graduates who are eager to gain hands-on experience and explore different aspects of industrial and technical operations. Bachelor's degree in Mechatronics Engineering or Electrical Engineering.",
+   "city": "Other / Egypt",
+   "first_seen": "2026-12-29T23:28:12.474997+00:00",
+   "closed": false,
+   "batch": "2026-12-30"
+  }
+ ],
+ "last_run": "2026-12-29T23:28:12.474997+00:00",
  "last_batch": "2026-12-30",
  "sources": [
   {
    "name": "Google for Jobs (JSearch)",
    "ok": true,
-   "detail": "6/6 searches ok, 1 raw results"
+   "detail": "6/6 searches ok, 3 returned, 2 located in Egypt"
   },
   {
    "name": "BoschGroup careers",
    "ok": true,
    "detail": "2 open Egypt postings, 0 recent and relevant"
+  },
+  {
+   "name": "Filtering",
+   "ok": true,
+   "detail": "1 added, 1 old, undated or closed"
   }
  ]
 }
