@@ -1,1 +1,17 @@
-{"jobs": [], "last_run": null, "last_batch": null, "sources": []}
+{
+ "jobs": [],
+ "last_run": "2026-12-29T23:01:42.984722+00:00",
+ "last_batch": "2026-12-30",
+ "sources": [
+  {
+   "name": "Google for Jobs (JSearch)",
+   "ok": false,
+   "detail": "engineering internship in Egypt: HTTP Error 403: Forbidden"
+  },
+  {
+   "name": "BoschGroup careers",
+   "ok": true,
+   "detail": "2 open Egypt postings, 0 recent and relevant"
+  }
+ ]
+}
