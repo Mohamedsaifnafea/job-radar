@@ -162,6 +162,7 @@ def jsearch(config, key, today):
     queries = cfg["core_queries"] + [rot[(start + i) % len(rot)] for i in range(min(n, len(rot)))]
     jobs, errors = [], []
     endpoint, headers = jsearch_endpoint(key)
+    returned = 0
     for q in queries:
         params = urllib.parse.urlencode({"query": q, "country": "eg", "date_posted": "3days"})
         try:
@@ -176,8 +177,13 @@ def jsearch(config, key, today):
             if isinstance(e, urllib.error.HTTPError) and e.code in (401, 403, 429):
                 raise RuntimeError(errors[-1])      # the key is refused: do not spend more requests
             continue
+        returned += len(data)
         for j in data:
-            if (j.get("job_country") or "").upper() not in ("EG", "EGYPT"):
+            country = (j.get("job_country") or "").strip().upper()
+            place = " ".join(str(j.get(k) or "") for k in ("job_city", "job_state", "job_location"))
+            # Some listings carry no country code: accept them only if the place itself is in Egypt.
+            if country not in ("EG", "EGYPT") and (country or not (
+                    re.search(r"egypt|مصر", place, re.I) or city_of(place) != "Other / Egypt")):
                 continue
             jobs.append({
                 "title": j.get("job_title") or "", "company": j.get("employer_name") or "Unknown",
@@ -190,7 +196,7 @@ def jsearch(config, key, today):
             })
     if errors and len(errors) == len(queries):
         raise RuntimeError(errors[0])
-    return jobs, f"{len(queries) - len(errors)}/{len(queries)} searches ok, {len(jobs)} raw results"
+    return jobs, f"{len(queries) - len(errors)}/{len(queries)} searches ok, {returned} returned, {len(jobs)} located in Egypt"
 
 
 def smartrecruiters(company, cutoff):
@@ -324,7 +330,8 @@ def keys(job):
             f"job:{company}|{norm(job['title'])}|{city_of(job['location'])}"}
 
 
-def merge(state, candidates, now, cutoff):
+def merge(state, candidates, now, cutoff, stats=None):
+    stats = {} if stats is None else stats
     recent = now - dt.timedelta(days=120)
     seen = set()
     for old in state["jobs"]:
@@ -336,10 +343,15 @@ def merge(state, candidates, now, cutoff):
     # Verified and employer versions win when the same job appears twice.
     for job in sorted(candidates, key=lambda j: j["origin"] != "employer"):
         info = classify(job["title"], job.get("description", ""))
-        if not info or not job["url"].startswith(("http://", "https://")) or keys(job) & seen:
+        if not info or not job["url"].startswith(("http://", "https://")):
+            stats["not a suitable role"] = stats.get("not a suitable role", 0) + 1
+            continue
+        if keys(job) & seen:
+            stats["already shown"] = stats.get("already shown", 0) + 1
             continue
         checked = verify(dict(job), now, cutoff)
         if not checked:
+            stats["old, undated or closed"] = stats.get("old, undated or closed", 0) + 1
             continue
         seen |= keys(job)
         checked.pop("description", None)
@@ -397,7 +409,10 @@ def run(now=None):
         except Exception as e:
             sources.append({"name": f"{company} careers", "ok": False, "detail": str(e)[:200]})
 
-    added = merge(state, candidates, now, cutoff)
+    stats = {}
+    added = merge(state, candidates, now, cutoff, stats)
+    sources.append({"name": "Filtering", "ok": True, "detail": ", ".join(
+        [f"{len(added)} added"] + [f"{n} {why}" for why, n in stats.items()])})
     recheck(state, now, open_ids)
     state.update(last_run=now.isoformat(), last_batch=now.astimezone(CAIRO).date().isoformat(), sources=sources)
     DATA.parent.mkdir(parents=True, exist_ok=True)
