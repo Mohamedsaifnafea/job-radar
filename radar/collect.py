@@ -103,13 +103,21 @@ def classify(title, description=""):
         return None
     final = bool("2027" in years or re.search(
         r"final[- ]year|senior (year )?(engineering )?students?|senior[- ]year|last year (of )?(study|college|university)", body))
-    specs = [name for name, rx in SPECS.items() if re.search(rx, body if name == "Mechanical / Power" else t)]
+    mech_named = re.search(r"\bmechanical\b|ميكانيك", body)
+    specs = [name for name, rx in SPECS.items() if re.search(rx, t) or (name == "Mechanical / Power" and mech_named)]
     sentences = re.split(r"(?<=[.!?])\s+|\s•\s", description)
     elig = [s.strip() for s in sentences if re.search(
         r"student|graduat|bachelor|b\.?sc|faculty|year of study|class of", s, re.I)][:2]
     eligibility = " ".join(elig)[:300] or "Not stated in the text we received. Check the posting."
     if re.search(r"(3rd|third)[- ]year", body) and not final:
         eligibility = "WARNING: mentions 3rd-year students. " + eligibility
+    degree_listed = re.search(r"(mechatronic|electrical|electronic|civil|chemical|computer)s?[^.]{0,40}engineering"
+                              r"|engineering[^.]{0,20}(mechatronic|electrical|civil|chemical|computer)", body)
+    if degree_listed and not mech_named:
+        eligibility = "WARNING: the listed degrees may not include Mechanical. " + eligibility
+    if re.search(r"fresh(ly)? (engineering )?grad|recent (engineering )?grad", body) and not final \
+            and not re.search(r"\bstudents?\b", body):
+        eligibility = "WARNING: asks for graduates, not current students. " + eligibility
     return {"type": kind, "specializations": specs or ["General Engineering"],
             "final_year": final, "eligibility": eligibility}
 

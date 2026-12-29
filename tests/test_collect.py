@@ -29,6 +29,15 @@ class Tests(unittest.TestCase):
         self.assertIsNone(c.classify("Engineer Trainee", "5 years of experience required."))
         self.assertTrue(c.classify("Production Intern", "For final-year engineering students.")["final_year"])
 
+    def test_eligibility_warnings(self):
+        r = c.classify("Operations Engineer Internship",
+                       "For fresh engineering graduates. Bachelor's degree in Mechatronics Engineering or Electrical Engineering.")
+        self.assertIn("may not include Mechanical", r["eligibility"])
+        self.assertIn("asks for graduates", r["eligibility"])
+        self.assertNotIn("Mechanical / Power", r["specializations"])
+        ok = c.classify("Maintenance Intern", "Mechanical or Electrical Engineering students.")
+        self.assertNotIn("WARNING", ok["eligibility"])
+
     def test_date_window(self):
         self.assertIsNotNone(c.verify(job(), NOW, CUT))
         for old in ("2026-12-26T08:00:00Z", None, "3 days ago", "2027-01-05T00:00:00Z"):
