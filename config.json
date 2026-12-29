@@ -1,0 +1,24 @@
+{
+  "window_hours": 48,
+  "jsearch": {
+    "core_queries": [
+      "engineering internship in Egypt",
+      "mechanical engineering intern in Egypt",
+      "engineering trainee program in Egypt",
+      "graduate program engineer in Egypt"
+    ],
+    "rotating_queries": [
+      "maintenance engineering intern in Egypt",
+      "production manufacturing engineering intern in Egypt",
+      "HVAC MEP trainee engineer in Egypt",
+      "field service engineer trainee in Egypt",
+      "energy engineering internship in Egypt",
+      "automotive engineering internship in Egypt",
+      "industrial engineering internship in Egypt",
+      "summer internship 2027 engineering Egypt",
+      "تدريب هندسة ميكانيكا مصر"
+    ],
+    "rotating_per_run": 2
+  },
+  "smartrecruiters_companies": ["BoschGroup"]
+}

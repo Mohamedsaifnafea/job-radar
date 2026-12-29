@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Job Radar Egypt</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#17202a;--mute:#5d6b7a;--line:#dfe4ea;--accent:#0b6e6e;--ok:#1a7f43;--warn:#96610a;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#10151a;--card:#1a2129;--ink:#e8edf2;--mute:#9aa8b6;--line:#2b353f;--accent:#4cc3c0;--ok:#5fd08a;--warn:#e8b45a;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:20px 16px 60px}
+h1{margin:0;font-size:1.6rem}h3{margin:0 0 2px;font-size:1.05rem}
+.mute{color:var(--mute);font-size:.88rem}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 10px}
+button,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+nav button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+#filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;margin:10px 0}
+dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+a{color:var(--accent)}
+.apply{display:inline-block;background:var(--accent);color:var(--bg);text-decoration:none;border-radius:8px;padding:6px 14px;margin-right:8px;font-weight:600}
+li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Job Radar Egypt</h1>
+<div class="mute" id="status">Loading…</div>
+<nav id="tabs"></nav>
+<div id="filters"></div>
+<div id="list"></div>
+<details class="card"><summary>Source status of the last run</summary><ul id="sources"></ul></details>
+</main>
+<script>
+const TABS=["New Opportunities","Internships","Graduate Programs","Final-Year","Saved Jobs","Check Yourself","Search Links"];
+const CITIES=["Cairo","Giza","Alexandria","6th of October","10th of Ramadan","Sadat City","Other / Egypt"];
+let data={jobs:[],sources:[]},tab=TABS[0],saved={};
+try{saved=JSON.parse(localStorage.getItem("saved"))||{}}catch(e){}
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const link=u=>/^https?:\/\//i.test(u)?esc(u):"#";
+const when=(s,time=true)=>s?new Date(s).toLocaleString("en-GB",{timeZone:"Africa/Cairo",dateStyle:"medium",...(time&&{timeStyle:"short"})}):"Not stated";
+const id=j=>j.url;
+const $=i=>document.getElementById(i);
+
+function select(name,label,opts){
+  return `<select id="f-${name}" aria-label="${label}"><option value="">${label}: all</option>${opts.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join("")}</select>`;
+}
+function setup(){
+  const specs=["Mechanical / Power","Maintenance","Manufacturing / Production","HVAC / MEP","Field Service","Energy","Automotive","Industrial","General Engineering"];
+  $("filters").innerHTML=select("city","Location",CITIES)+select("spec","Specialization",specs)+
+    select("type","Type",["Internship","Training / Trainee","Graduate Program"])+
+    `<select id="f-date" aria-label="Publication date"><option value="">Date: today's run</option><option value="24">Published in last 24h</option><option value="48">Published in last 48h</option><option value="all">All previous runs</option></select>`;
+  $("filters").onchange=render;
+}
+function rows(){
+  if(tab==="Saved Jobs")return Object.values(saved).map(s=>data.jobs.find(j=>id(j)===id(s))||s);
+  const d=$("f-date").value;
+  return data.jobs.filter(j=>{
+    if(!d&&j.batch!==data.last_batch)return false;
+    if((d==="24"||d==="48")&&Date.now()-new Date(j.posted_at)>d*36e5)return false;
+    if(tab==="Check Yourself")return !j.verified;
+    if(!j.verified||(d!=="all"&&j.closed))return false;
+    if(tab==="Internships")return j.type!=="Graduate Program";
+    if(tab==="Graduate Programs")return j.type==="Graduate Program";
+    if(tab==="Final-Year")return j.final_year;
+    return true;
+  });
+}
+function card(j){
+  const s=saved[id(j)];
+  return `<article class="card"><h3>${esc(j.title)}</h3><div>${esc(j.company)}</div>
+  <dl><dt>Location</dt><dd>${esc(j.location)}</dd>
+  <dt>Type</dt><dd>${esc(j.type)} · ${esc(j.specializations.join(", "))}${j.final_year?" · <b>Final-year / 2027</b>":""}</dd>
+  <dt>Published</dt><dd>${when(j.posted_at)}</dd>
+  <dt>Eligibility</dt><dd>${esc(j.eligibility)}</dd>
+  <dt>Deadline</dt><dd>${when(j.deadline,false)}</dd>
+  <dt>Source</dt><dd>${esc(j.source)}</dd>
+  <dt>Status</dt><dd class="${j.closed?"bad":j.verified?"ok":"warn"}">${j.closed?"Closed or expired":esc(j.verification)}</dd></dl>
+  <a class="apply" href="${link(j.url)}" target="_blank" rel="noopener noreferrer">Open application</a>
+  <button data-save="${esc(id(j))}">${s?"★ Saved (remove)":"☆ Save"}</button></article>`;
+}
+function links(){
+  const q=["mechanical engineering intern","engineering internship","engineer trainee","graduate program engineer 2027"];
+  const e=encodeURIComponent;
+  const sites=[
+    ["LinkedIn Jobs (past 48h)",x=>`https://www.linkedin.com/jobs/search/?keywords=${e(x)}&location=Egypt&f_TPR=r172800&sortBy=DD`],
+    ["LinkedIn Posts (past 24h)",x=>`https://www.linkedin.com/search/results/content/?keywords=${e(x+" Egypt")}&datePosted=%22past-24h%22&sortBy=%22date_posted%22`],
+    ["Indeed Egypt (past 3 days)",x=>`https://eg.indeed.com/jobs?q=${e(x)}&fromage=3&sort=date`],
+    ["Google (past 2 days)",x=>`https://www.google.com/search?q=${e(x+" Egypt")}&tbs=qdr:d2`],
+    ["Wuzzuf (check the date on each job)",x=>`https://wuzzuf.net/search/jobs/?q=${e(x)}`]];
+  const other=[["Forasna","https://forasna.com"],["DrJobs Egypt","https://drjobs.com.eg"],["ABB careers","https://careers.abb/global/en"],
+    ["Siemens jobs","https://jobs.siemens.com/en_US/externaljobs"],["Siemens Energy jobs","https://jobs.siemens-energy.com/en_US/jobs"],
+    ["Hitachi careers","https://careers.hitachi.com"],["El Sewedy Industries internships","https://internships.elsewedy-ind.com/"]];
+  const a=(n,u)=>`<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a></li>`;
+  return `<div class="card">These sites are not searched automatically. Open them by hand; nothing here is verified.</div>`+
+    sites.map(([n,f])=>`<div class="card"><h3>${n}</h3><ul>${q.map(x=>a(x,f(x))).join("")}</ul></div>`).join("")+
+    `<div class="card"><h3>Other sites to check</h3><ul>${other.map(o=>a(...o)).join("")}</ul></div>`;
+}
+function render(){
+  $("tabs").innerHTML=TABS.map(t=>`<button role="tab" aria-selected="${t===tab}">${t}</button>`).join("");
+  const plain=tab==="Search Links"||tab==="Saved Jobs";
+  $("filters").hidden=tab==="Search Links";
+  if(tab==="Search Links"){$("list").innerHTML=links();return}
+  const f=n=>$("f-"+n).value;
+  const list=rows().filter(j=>(!f("city")||j.city===f("city"))&&(!f("spec")||j.specializations.includes(f("spec")))&&(!f("type")||j.type===f("type")));
+  const note=tab==="Check Yourself"?`<div class="card warn">The publication date or open status of these could not be confirmed. Check each one before applying.</div>`:"";
+  $("list").innerHTML=note+(list.map(card).join("")||`<div class="card">${
+    !data.last_run&&!plain?"No search has run yet. Follow the README to start the daily search.":"Nothing here for these filters."}</div>`);
+}
+$("tabs").onclick=e=>{if(e.target.matches("button")){tab=e.target.textContent;render()}};
+$("list").onclick=e=>{
+  const k=e.target.dataset.save;if(!k)return;
+  if(saved[k])delete saved[k];else saved[k]=data.jobs.find(j=>id(j)===k);
+  try{localStorage.setItem("saved",JSON.stringify(saved))}catch(err){}
+  render();
+};
+async function start(){
+  setup();
+  try{const r=await fetch("data/jobs.json",{cache:"no-store"});if(!r.ok)throw r.status;data=await r.json()}
+  catch(e){$("status").textContent="Could not load data/jobs.json. Open this page through GitHub Pages or a local web server.";render();return}
+  const age=data.last_run?(Date.now()-new Date(data.last_run))/36e5:null;
+  $("status").innerHTML=data.last_run?`Last search: ${when(data.last_run)} (Egypt time)${age>26?' · <span class="bad">more than a day old, check the scheduler</span>':""}`:"Not run yet";
+  $("sources").innerHTML=data.sources.map(s=>`<li class="${s.ok?"ok":"bad"}">${esc(s.name)}: ${esc(s.detail)}</li>`).join("")||"<li>No run yet</li>";
+  render();
+}
+start();
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+import datetime as dt
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "radar"))
+import collect as c
+
+NOW = dt.datetime(2026, 12, 29, 15, 0, tzinfo=dt.timezone.utc)
+CUT = NOW - dt.timedelta(hours=48)
+
+
+def job(**kw):
+    base = dict(title="Mechanical Engineering Intern", company="Acme Egypt", location="Cairo, Egypt",
+                url="https://acme.example/jobs/1?utm_source=x", source="Web", deadline=None, description="",
+                posted_at="2026-12-29T08:00:00Z", origin="employer")
+    base.update(kw)
+    return base
+
+
+class Tests(unittest.TestCase):
+    def test_relevance(self):
+        self.assertTrue(c.classify("Maintenance Engineering Intern"))
+        self.assertTrue(c.classify("Graduate Engineer Program 2027", "Open to graduates of 2027"))
+        for bad in ("Senior Mechanical Engineer", "HR Intern", "Software Engineering Intern", "Mechanical Engineer"):
+            self.assertIsNone(c.classify(bad), bad)
+        self.assertIsNone(c.classify("Engineer Trainee", "You graduated in 2025 or 2026 (strictly)."))
+        self.assertIsNone(c.classify("Engineer Trainee", "5 years of experience required."))
+        self.assertTrue(c.classify("Production Intern", "For final-year engineering students.")["final_year"])
+
+    def test_date_window(self):
+        self.assertIsNotNone(c.verify(job(), NOW, CUT))
+        for old in ("2026-12-26T08:00:00Z", None, "3 days ago", "2027-01-05T00:00:00Z"):
+            self.assertIsNone(c.verify(job(posted_at=old), NOW, CUT), old)
+        self.assertIsNone(c.verify(job(deadline="2026-12-28"), NOW, CUT))
+
+    def test_aggregator_rules(self):
+        fresh = job(origin="aggregator")
+        with mock.patch.object(c, "check_page", return_value=("unchecked", None)):
+            self.assertFalse(c.verify(dict(fresh), NOW, CUT)["verified"])
+        with mock.patch.object(c, "check_page", return_value=("closed", None)):
+            self.assertIsNone(c.verify(dict(fresh), NOW, CUT))
+        with mock.patch.object(c, "check_page", return_value=("open", {"datePosted": "2026-11-01"})):
+            self.assertIsNone(c.verify(dict(fresh), NOW, CUT))      # old vacancy, "refreshed" date
+        with mock.patch.object(c, "check_page", return_value=("open", {"datePosted": "2026-12-28T12:00:00Z"})):
+            self.assertTrue(c.verify(dict(fresh), NOW, CUT)["verified"])
+
+    def test_never_repeats(self):
+        state = {"jobs": []}
+        twin = job(url="https://other.example/abc", company="Acme")
+        self.assertEqual(len(c.merge(state, [job(), twin], NOW, CUT)), 1)
+        self.assertEqual(c.merge(state, [job(url="https://www.acme.example/jobs/1/"), twin], NOW, CUT), [])
+
+    def test_never_fetches_restricted_sites(self):
+        for url in ("https://eg.linkedin.com/jobs/view/1", "https://wuzzuf.net/jobs/p/x", "file:///etc/passwd"):
+            self.assertFalse(c.may_fetch(url), url)
+
+    def test_reads_job_posting_markup(self):
+        page = '<script type="application/ld+json">{"@graph":[{"@type":"JobPosting","datePosted":"2026-12-28"}]}</script>'
+        self.assertEqual(c.job_posting_ld(page)["datePosted"], "2026-12-28")
+
+
+if __name__ == "__main__":
+    unittest.main()
