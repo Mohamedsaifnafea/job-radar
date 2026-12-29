@@ -56,6 +56,19 @@ class Tests(unittest.TestCase):
         for url in ("https://eg.linkedin.com/jobs/view/1", "https://wuzzuf.net/jobs/p/x", "file:///etc/passwd"):
             self.assertFalse(c.may_fetch(url), url)
 
+    def test_key_type_and_refusal(self):
+        import io, urllib.error
+        self.assertIn("openwebninja", c.jsearch_endpoint("ak_123")[0])
+        self.assertIn("rapidapi", c.jsearch_endpoint("abc123msh")[0])
+        refused = urllib.error.HTTPError("u", 403, "Forbidden", {}, io.BytesIO(b'{"message":"not subscribed SECRET"}'))
+        config = {"jsearch": {"core_queries": ["a", "b"], "rotating_queries": [], "rotating_per_run": 0}}
+        with mock.patch.object(c, "fetch_json", side_effect=refused) as call:
+            with self.assertRaises(RuntimeError) as ctx:
+                c.jsearch(config, "SECRET", NOW.date())
+        self.assertEqual(call.call_count, 1)
+        self.assertIn("not subscribed", str(ctx.exception))
+        self.assertNotIn("SECRET", str(ctx.exception))
+
     def test_reads_job_posting_markup(self):
         page = '<script type="application/ld+json">{"@graph":[{"@type":"JobPosting","datePosted":"2026-12-28"}]}</script>'
         self.assertEqual(c.job_posting_ld(page)["datePosted"], "2026-12-28")

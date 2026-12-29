@@ -135,23 +135,46 @@ def fetch_json(url, headers=None):
 
 # ---------- sources ----------
 
+def jsearch_endpoint(key):
+    """OpenWeb Ninja keys start with 'ak_'; anything else is treated as a RapidAPI key."""
+    if key.startswith("ak_"):
+        return "https://api.openwebninja.com/jsearch/search-v2", {"x-api-key": key}
+    return ("https://jsearch.p.rapidapi.com/search-v2",
+            {"x-rapidapi-key": key, "x-rapidapi-host": "jsearch.p.rapidapi.com"})
+
+
+def explain(error, key):
+    """HTTP status plus the server's own message, with the key removed."""
+    if not isinstance(error, urllib.error.HTTPError):
+        return str(error).replace(key, "***")
+    try:
+        body = strip_html(error.read(600).decode("utf-8", "replace"))
+    except Exception:
+        body = ""
+    provider = "OpenWeb Ninja" if key.startswith("ak_") else "RapidAPI"
+    return f"HTTP {error.code} from {provider}: {body[:200] or error.reason}".replace(key, "***")
+
+
 def jsearch(config, key, today):
     cfg = config["jsearch"]
     rot, n = cfg["rotating_queries"], cfg["rotating_per_run"]
     start = (today.toordinal() * n) % len(rot) if rot else 0
     queries = cfg["core_queries"] + [rot[(start + i) % len(rot)] for i in range(min(n, len(rot)))]
     jobs, errors = [], []
+    endpoint, headers = jsearch_endpoint(key)
     for q in queries:
         params = urllib.parse.urlencode({"query": q, "country": "eg", "date_posted": "3days"})
         try:
-            payload = fetch_json(f"https://api.openwebninja.com/jsearch/search-v2?{params}", {"x-api-key": key})
+            payload = fetch_json(f"{endpoint}?{params}", headers)
             data = payload.get("data")
             if isinstance(data, dict):          # search-v2 may nest results under data.jobs
                 data = data.get("jobs")
             if not isinstance(data, list):
                 raise ValueError("unexpected response shape")
         except Exception as e:
-            errors.append(f"{q}: {e}")
+            errors.append(f"{q}: {explain(e, key)}")
+            if isinstance(e, urllib.error.HTTPError) and e.code in (401, 403, 429):
+                raise RuntimeError(errors[-1])      # the key is refused: do not spend more requests
             continue
         for j in data:
             if (j.get("job_country") or "").upper() not in ("EG", "EGYPT"):
@@ -357,7 +380,7 @@ def run(now=None):
             ok += 1
             sources.append({"name": "Google for Jobs (JSearch)", "ok": True, "detail": msg})
         except Exception as e:
-            sources.append({"name": "Google for Jobs (JSearch)", "ok": False, "detail": str(e)[:200]})
+            sources.append({"name": "Google for Jobs (JSearch)", "ok": False, "detail": str(e)[:300]})
     else:
         sources.append({"name": "Google for Jobs (JSearch)", "ok": False,
                         "detail": "No API key set. This is the main source: add the JSEARCH_API_KEY secret."})
