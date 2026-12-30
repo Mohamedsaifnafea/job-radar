@@ -1,8 +1,14 @@
 name: Daily job search
 on:
   schedule:
-    - cron: "47 16 * * *"      # 4:47 PM so results are ready around 5 PM
-      timezone: "Africa/Cairo"   # Egypt time, summer and winter
+    # GitHub can start late or drop a run, so there are three chances. Only the first one that
+    # runs each afternoon searches; the others skip. Times are Egypt time.
+    - cron: "17 14 * * *"
+      timezone: "Africa/Cairo"
+    - cron: "37 15 * * *"
+      timezone: "Africa/Cairo"
+    - cron: "47 16 * * *"
+      timezone: "Africa/Cairo"
   workflow_dispatch:             # "Run workflow" button for manual runs
 permissions:
   contents: write
@@ -27,6 +33,7 @@ jobs:
         run: python radar/collect.py
         env:
           JSEARCH_API_KEY: ${{ secrets.JSEARCH_API_KEY }}
+          TRIGGER: ${{ github.event_name }}
       - name: Save results
         if: ${{ !cancelled() && steps.search.outcome != 'skipped' }}
         run: |

@@ -385,11 +385,23 @@ def recheck(state, now, open_ids):
             job["closed"] = check_page(job["url"])[0] == "closed"
 
 
+def done_today(last_run, now):
+    """True if a search already ran this afternoon (Cairo), so a backup schedule can skip."""
+    last = parse_date(last_run)
+    if not last:
+        return False
+    last, today = last.astimezone(CAIRO), now.astimezone(CAIRO).date()
+    return last.date() == today and last.hour >= 12
+
+
 def run(now=None):
     now = now or now_utc()
     config = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
     cutoff = now - dt.timedelta(hours=config["window_hours"])
     state = json.loads(DATA.read_text(encoding="utf-8")) if DATA.exists() else {"jobs": []}
+    if os.environ.get("TRIGGER") == "schedule" and done_today(state.get("last_run"), now):
+        print("Already searched this afternoon; backup run skipped.")
+        return 0
     candidates, sources, open_ids, ok = [], [], {}, 0
 
     key = os.environ.get("JSEARCH_API_KEY", "").strip()

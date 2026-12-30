@@ -38,6 +38,12 @@ class Tests(unittest.TestCase):
         ok = c.classify("Maintenance Intern", "Mechanical or Electrical Engineering students.")
         self.assertNotIn("WARNING", ok["eligibility"])
 
+    def test_backup_schedules_skip(self):
+        self.assertTrue(c.done_today("2026-12-29T12:30:00+00:00", NOW))     # 14:30 Cairo today
+        self.assertFalse(c.done_today("2026-12-28T23:28:00+00:00", NOW))    # 01:28 Cairo today
+        self.assertFalse(c.done_today("2026-12-28T14:00:00+00:00", NOW))    # yesterday
+        self.assertFalse(c.done_today(None, NOW))
+
     def test_date_window(self):
         self.assertIsNotNone(c.verify(job(), NOW, CUT))
         for old in ("2026-12-26T08:00:00Z", None, "3 days ago", "2027-01-05T00:00:00Z"):
