@@ -438,6 +438,9 @@ def run(now=None):
     DATA.parent.mkdir(parents=True, exist_ok=True)
     DATA.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"Added {len(added)} new ({sum(j['verified'] for j in added)} verified).")
+    if os.environ.get("GITHUB_OUTPUT"):     # tells the workflow to send the notification
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+            out.write(f"added={len(added)}\nverified={sum(j['verified'] for j in added)}\n")
     for s in sources:
         print(("OK  " if s["ok"] else "FAIL"), s["name"], "-", s["detail"])
     return 0 if ok else 1
