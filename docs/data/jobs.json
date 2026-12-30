@@ -19,17 +19,17 @@
    "eligibility": "STIPS is offering an exciting Operations Engineer Internship for fresh engineering graduates who are eager to gain hands-on experience and explore different aspects of industrial and technical operations. Bachelor's degree in Mechatronics Engineering or Electrical Engineering.",
    "city": "Other / Egypt",
    "first_seen": "2026-12-29T23:28:12.474997+00:00",
-   "closed": false,
+   "closed": true,
    "batch": "2026-12-30"
   }
  ],
- "last_run": "2026-12-29T23:28:12.474997+00:00",
+ "last_run": "2026-12-30T20:54:56.030454+00:00",
  "last_batch": "2026-12-30",
  "sources": [
   {
    "name": "Google for Jobs (JSearch)",
    "ok": true,
-   "detail": "6/6 searches ok, 3 returned, 2 located in Egypt"
+   "detail": "6/6 searches ok, 3 returned, 3 located in Egypt"
   },
   {
    "name": "BoschGroup careers",
@@ -39,7 +39,7 @@
   {
    "name": "Filtering",
    "ok": true,
-   "detail": "1 added, 1 old, undated or closed"
+   "detail": "0 added, 1 already shown, 1 old, undated or closed, 1 not a suitable role"
   }
  ]
 }
