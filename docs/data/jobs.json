@@ -23,13 +23,13 @@
    "batch": "2026-12-30"
   }
  ],
- "last_run": "2026-12-31T17:58:06.134856+00:00",
+ "last_run": "2026-12-31T18:02:35.925101+00:00",
  "last_batch": "2026-12-31",
  "sources": [
   {
    "name": "Google for Jobs (JSearch)",
    "ok": true,
-   "detail": "6/6 searches ok, 4 returned, 4 located in Egypt"
+   "detail": "6/6 searches ok, 3 returned, 3 located in Egypt"
   },
   {
    "name": "BoschGroup careers",
@@ -39,7 +39,59 @@
   {
    "name": "Filtering",
    "ok": true,
-   "detail": "0 added, 3 old, undated or closed, 1 not a suitable role"
+   "detail": "0 added, 3 not a suitable role, 2 old, undated or closed"
+  }
+ ],
+ "filtered": [
+  {
+   "title": "Key User Manager- Power tools (outsourced) - Alexandria",
+   "company": "Bosch Group",
+   "location": "Al Matar, Egypt",
+   "city": "Other / Egypt",
+   "url": "https://jobs.smartrecruiters.com/BoschGroup/744000162672474",
+   "source": "Company careers (SmartRecruiters)",
+   "posted_at": "2026-11-20T08:23:54.858Z",
+   "reason": "Not an internship, trainee or graduate program"
+  },
+  {
+   "title": "Key User Manager- Power tools",
+   "company": "Bosch Group",
+   "location": "Sheraton Al Matar, Egypt",
+   "city": "Other / Egypt",
+   "url": "https://jobs.smartrecruiters.com/BoschGroup/744000156256749",
+   "source": "Company careers (SmartRecruiters)",
+   "posted_at": "2026-10-19T08:27:55.867Z",
+   "reason": "Not an internship, trainee or graduate program"
+  },
+  {
+   "title": "Operational Excellence Engineer \" Internship\"",
+   "company": "Egyptian Job Bank",
+   "location": "Egypt",
+   "city": "Other / Egypt",
+   "url": "https://mrfqy.com/careers/egjobank-jobs-hub/jobs/egj-3f3c7ef58c10426d8d1c1ec2943b6083",
+   "source": "Mrfqy OS (via Google for Jobs)",
+   "posted_at": "2026-12-29T08:38:35.359000+00:00",
+   "reason": "Older than 48 hours (date on the application page)"
+  },
+  {
+   "title": "Electrical Engineer Intern",
+   "company": "Egyptian Job Bank",
+   "location": "Egypt",
+   "city": "Other / Egypt",
+   "url": "https://mrfqy.com/careers/egjobank-jobs-hub/jobs/egj-f2ee867d9e7f4a66bb564c5b54d4784a",
+   "source": "Mrfqy OS (via Google for Jobs)",
+   "posted_at": null,
+   "reason": "Another discipline (by job title)"
+  },
+  {
+   "title": "التدريب الهندسي للطلبة في هيتاشي للطاقة 2027 Hitachi Energy Engineering Internship",
+   "company": "هيتاشي للطاقة Hitachi Energy",
+   "location": "Egypt",
+   "city": "Other / Egypt",
+   "url": "https://egyincs.com/opportunities/hitachi-energy-engineering-internship/",
+   "source": "Egyincs.com (via Google for Jobs)",
+   "posted_at": null,
+   "reason": "No publication date"
   }
  ]
 }
