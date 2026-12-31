@@ -23,13 +23,13 @@
    "batch": "2026-12-30"
   }
  ],
- "last_run": "2026-12-30T20:54:56.030454+00:00",
- "last_batch": "2026-12-30",
+ "last_run": "2026-12-31T17:58:06.134856+00:00",
+ "last_batch": "2026-12-31",
  "sources": [
   {
    "name": "Google for Jobs (JSearch)",
    "ok": true,
-   "detail": "6/6 searches ok, 3 returned, 3 located in Egypt"
+   "detail": "6/6 searches ok, 4 returned, 4 located in Egypt"
   },
   {
    "name": "BoschGroup careers",
@@ -39,7 +39,7 @@
   {
    "name": "Filtering",
    "ok": true,
-   "detail": "0 added, 1 already shown, 1 old, undated or closed, 1 not a suitable role"
+   "detail": "0 added, 3 old, undated or closed, 1 not a suitable role"
   }
  ]
 }
