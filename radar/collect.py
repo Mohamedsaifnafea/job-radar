@@ -386,12 +386,12 @@ def recheck(state, now, open_ids):
 
 
 def done_today(last_run, now):
-    """True if a search already ran this afternoon (Cairo), so a backup schedule can skip."""
+    """True if a search already ran today from 9 AM on (Cairo), so a backup schedule can skip."""
     last = parse_date(last_run)
     if not last:
         return False
     last, today = last.astimezone(CAIRO), now.astimezone(CAIRO).date()
-    return last.date() == today and last.hour >= 12
+    return last.date() == today and last.hour >= 9
 
 
 def run(now=None):
@@ -400,7 +400,7 @@ def run(now=None):
     cutoff = now - dt.timedelta(hours=config["window_hours"])
     state = json.loads(DATA.read_text(encoding="utf-8")) if DATA.exists() else {"jobs": []}
     if os.environ.get("TRIGGER") == "schedule" and done_today(state.get("last_run"), now):
-        print("Already searched this afternoon; backup run skipped.")
+        print("Already searched today; backup run skipped.")
         return 0
     candidates, sources, open_ids, ok = [], [], {}, 0
 

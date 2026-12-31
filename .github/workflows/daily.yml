@@ -1,13 +1,13 @@
 name: Daily job search
 on:
   schedule:
-    # GitHub can start late or drop a run, so there are three chances. Only the first one that
-    # runs each afternoon searches; the others skip. Times are Egypt time.
+    # GitHub often starts scheduled runs hours late (about 6h on 30 Dec 2026), so start in the
+    # morning. Only the first run of the day searches; the backups skip. Times are Egypt time.
+    - cron: "0 10 * * *"
+      timezone: "Africa/Cairo"
+    - cron: "13 12 * * *"
+      timezone: "Africa/Cairo"
     - cron: "17 14 * * *"
-      timezone: "Africa/Cairo"
-    - cron: "37 15 * * *"
-      timezone: "Africa/Cairo"
-    - cron: "47 16 * * *"
       timezone: "Africa/Cairo"
   workflow_dispatch:             # "Run workflow" button for manual runs
 permissions:
