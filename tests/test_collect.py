@@ -44,6 +44,14 @@ class Tests(unittest.TestCase):
         self.assertFalse(c.done_today("2026-12-28T14:00:00+00:00", NOW))    # yesterday
         self.assertFalse(c.done_today(None, NOW))
 
+    def test_rejected_are_listed_with_reason(self):
+        state, rejected = {"jobs": []}, []
+        c.merge(state, [job(title="HR Intern"), job(url="https://acme.example/2", title="Maintenance Intern",
+                posted_at="2026-12-01T00:00:00Z")], NOW, CUT, rejected=rejected)
+        self.assertEqual([r["reason"] for r in rejected],
+                         ["Another discipline (by job title)", "Older than 48 hours"])
+        self.assertEqual(state["jobs"], [])
+
     def test_date_window(self):
         self.assertIsNotNone(c.verify(job(), NOW, CUT))
         for old in ("2026-12-26T08:00:00Z", None, "3 days ago", "2027-01-05T00:00:00Z"):

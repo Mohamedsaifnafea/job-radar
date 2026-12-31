@@ -36,7 +36,7 @@ li{margin:4px 0}
 <details class="card"><summary>Source status of the last run</summary><ul id="sources"></ul></details>
 </main>
 <script>
-const TABS=["New Opportunities","Internships","Graduate Programs","Final-Year","Saved Jobs","Check Yourself","Search Links"];
+const TABS=["New Opportunities","Internships","Graduate Programs","Final-Year","Saved Jobs","Check Yourself","Filtered Out","Search Links"];
 const CITIES=["Cairo","Giza","Alexandria","6th of October","10th of Ramadan","Sadat City","Other / Egypt"];
 let data={jobs:[],sources:[]},tab=TABS[0],saved={};
 try{saved=JSON.parse(localStorage.getItem("saved"))||{}}catch(e){}
@@ -83,6 +83,14 @@ function card(j){
   <a class="apply" href="${link(j.url)}" target="_blank" rel="noopener noreferrer">Open application</a>
   <button data-save="${esc(id(j))}">${s?"★ Saved (remove)":"☆ Save"}</button></article>`;
 }
+function rejectedCard(j){
+  return `<article class="card"><h3>${esc(j.title)}</h3><div>${esc(j.company)}</div>
+  <dl><dt>Why excluded</dt><dd class="bad">${esc(j.reason)}</dd>
+  <dt>Location</dt><dd>${esc(j.location)}</dd>
+  <dt>Published</dt><dd>${when(j.posted_at)}</dd>
+  <dt>Source</dt><dd>${esc(j.source)}</dd></dl>
+  <a class="apply" href="${link(j.url)}" target="_blank" rel="noopener noreferrer">Open posting</a></article>`;
+}
 function links(){
   const q=["mechanical engineering intern","engineering internship","engineer trainee","graduate program engineer 2027"];
   const e=encodeURIComponent;
@@ -103,7 +111,12 @@ function links(){
 function render(){
   $("tabs").innerHTML=TABS.map(t=>`<button role="tab" aria-selected="${t===tab}">${t}</button>`).join("");
   const plain=tab==="Search Links"||tab==="Saved Jobs";
-  $("filters").hidden=tab==="Search Links";
+  $("filters").hidden=tab==="Search Links"||tab==="Filtered Out";
+  if(tab==="Filtered Out"){
+    $("list").innerHTML=`<div class="card warn">Found in the last run but excluded. The filter can be wrong, so open anything that looks interesting.</div>`+
+      ((data.filtered||[]).map(rejectedCard).join("")||`<div class="card">Nothing was excluded in the last run.</div>`);
+    return;
+  }
   if(tab==="Search Links"){$("list").innerHTML=links();return}
   const f=n=>$("f-"+n).value;
   const list=rows().filter(j=>(!f("city")||j.city===f("city"))&&(!f("spec")||j.specializations.includes(f("spec")))&&(!f("type")||j.type===f("type")));

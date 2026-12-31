@@ -75,8 +75,11 @@ def strip_html(text):
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", text or ""))).strip()
 
 
-def classify(title, description=""):
-    """Return {type, specializations, final_year, eligibility} or None if irrelevant."""
+def classify(title, description="", why=None):
+    """Return {type, specializations, final_year, eligibility} or None (reason appended to `why`)."""
+    def no(reason):
+        if why is not None:
+            why.append(reason)
     t, body = title.lower(), f"{title}. {description}".lower()
     if re.search(GRADUATE, t):
         kind = "Graduate Program"
@@ -85,22 +88,22 @@ def classify(title, description=""):
     elif re.search(TRAINING, t):
         kind = "Training / Trainee"
     else:
-        return None
+        return no("Not an internship, trainee or graduate program")
     if re.search(SENIOR, t) and kind != "Graduate Program" and not re.search(r"management trainee", t):
-        return None
+        return no("Senior or management role")
     if re.search(OTHER_FIELD, t) and not re.search(r"mechanic|ميكانيك", t):
-        return None
+        return no("Another discipline (by job title)")
     if not (re.search(ENGINEERING, t) or re.search(r"engineering (student|faculty|degree|graduate)|"
                                                     r"(b\.?sc|bachelor)[^.]{0,60}engineering|mechanical", body)):
-        return None
+        return no("No engineering or mechanical link found")
     if re.search(r"\b([3-9]|1\d)\+? ?(-\s?\d+ )?years?( of)? (\w+ ){0,2}experience", body):
-        return None
+        return no("Asks for 3+ years of experience")
     # Graduation years stated next to "graduat..." / "class of": reject if 2027 is not among them.
     years = set()
     for m in re.finditer(r"(graduat\w*|class of)[^.;]{0,70}", body):
         years.update(re.findall(r"20[2-3]\d", m.group(0)))
     if years and "2027" not in years:
-        return None
+        return no("Graduation year " + ", ".join(sorted(years)) + " only, not 2027")
     final = bool("2027" in years or re.search(
         r"final[- ]year|senior (year )?(engineering )?students?|senior[- ]year|last year (of )?(study|college|university)", body))
     mech_named = re.search(r"\bmechanical\b|ميكانيك", body)
@@ -216,10 +219,16 @@ def smartrecruiters(company, cutoff):
         offset += 100
         if offset >= page.get("totalFound", 0):
             break
-    jobs = []
+    jobs, skipped = [], []
     for p in postings:
         released = parse_date(p.get("releasedDate"))
         if not released or released < cutoff or not classify(p.get("name", ""), "engineering degree"):
+            where = (p.get("location") or {}).get("city")
+            skipped.append({"title": p.get("name", ""), "company": (p.get("company") or {}).get("name") or company,
+                            "location": ", ".join(x for x in (where, "Egypt") if x),
+                            "url": f"https://jobs.smartrecruiters.com/{company}/{p['id']}",
+                            "source": "Company careers (SmartRecruiters)", "posted_at": p.get("releasedDate"),
+                            "deadline": None, "description": "", "origin": "employer"})
             continue
         d = fetch_json(f"{base}/{p['id']}")
         sections = (d.get("jobAd") or {}).get("sections") or {}
@@ -233,7 +242,8 @@ def smartrecruiters(company, cutoff):
             "deadline": None, "description": strip_html(text), "origin": "employer",
         })
     open_urls = {p["id"] for p in postings}
-    return jobs, f"{len(postings)} open Egypt postings, {len(jobs)} recent and relevant", open_urls
+    message = f"{len(postings)} open Egypt postings, {len(jobs)} recent and relevant"
+    return jobs + skipped, message, open_urls
 
 
 # ---------- verification ----------
@@ -294,7 +304,7 @@ def check_page(url):
 
 
 def verify(job, now, cutoff):
-    """Return the job with status fields, or None if it must be excluded."""
+    """Return the job with status fields, or None if it must be excluded (sets job["reason"])."""
     posted = parse_date(job.get("posted_at"))
     deadline = parse_date(job.get("deadline"))
     if job["origin"] == "employer":
@@ -302,20 +312,27 @@ def verify(job, now, cutoff):
     else:
         state, ld = check_page(job["url"])
         if state == "closed":
+            job["reason"] = "Applications are closed"
             return None
         original = parse_date((ld or {}).get("datePosted"))
         deadline = parse_date((ld or {}).get("validThrough")) or deadline
         if original:
             if original < cutoff:
+                job.update(posted_at=original.isoformat(), reason="Older than 48 hours (date on the application page)")
                 return None                     # old vacancy that an aggregator shows as fresh
             posted, verified, note = original, True, "Verified: date published on the application page; page is live"
         else:
             verified = False
             note = ("Not verified: aggregator date only, page not checked automatically" if state == "unchecked"
                     else "Not verified: page is live but shows no publication date")
-    if not posted or not (cutoff <= posted <= now + dt.timedelta(hours=2)):
+    if not posted:
+        job["reason"] = "No publication date"
+        return None
+    if not (cutoff <= posted <= now + dt.timedelta(hours=2)):
+        job["reason"] = "Older than 48 hours"
         return None
     if deadline and deadline < now:
+        job["reason"] = "Deadline has passed"
         return None
     job.update(posted_at=posted.isoformat(), deadline=deadline.isoformat() if deadline else None,
                verified=verified, verification=note)
@@ -338,7 +355,9 @@ def keys(job):
             f"job:{company}|{norm(job['title'])}|{city_of(job['location'])}"}
 
 
-def merge(state, candidates, now, cutoff, stats=None):
+def merge(state, candidates, now, cutoff, stats=None, rejected=None):
+    rejected = [] if rejected is None else rejected
+    listed = set()
     stats = {} if stats is None else stats
     recent = now - dt.timedelta(days=120)
     seen = set()
@@ -349,16 +368,27 @@ def merge(state, candidates, now, cutoff, stats=None):
         seen |= k
     added = []
     # Verified and employer versions win when the same job appears twice.
+    def reject(job, reason):
+        if not keys(job) & listed:
+            listed.update(keys(job))
+            rejected.append({"title": job["title"], "company": job["company"], "location": job["location"],
+                             "city": city_of(job["location"]), "url": job["url"], "source": job["source"],
+                             "posted_at": job.get("posted_at"), "reason": reason})
+
     for job in sorted(candidates, key=lambda j: j["origin"] != "employer"):
-        info = classify(job["title"], job.get("description", ""))
+        why = []
+        info = classify(job["title"], job.get("description", ""), why)
         if not info or not job["url"].startswith(("http://", "https://")):
             stats["not a suitable role"] = stats.get("not a suitable role", 0) + 1
+            reject(job, why[0] if why else "No valid application link")
             continue
         if keys(job) & seen:
             stats["already shown"] = stats.get("already shown", 0) + 1
             continue
-        checked = verify(dict(job), now, cutoff)
+        attempt = dict(job)
+        checked = verify(attempt, now, cutoff)
         if not checked:
+            reject(attempt, attempt["reason"])
             stats["old, undated or closed"] = stats.get("old, undated or closed", 0) + 1
             continue
         seen |= keys(job)
@@ -429,8 +459,9 @@ def run(now=None):
         except Exception as e:
             sources.append({"name": f"{company} careers", "ok": False, "detail": str(e)[:200]})
 
-    stats = {}
-    added = merge(state, candidates, now, cutoff, stats)
+    stats, rejected = {}, []
+    added = merge(state, candidates, now, cutoff, stats, rejected)
+    state["filtered"] = rejected            # latest run only
     sources.append({"name": "Filtering", "ok": True, "detail": ", ".join(
         [f"{len(added)} added"] + [f"{n} {why}" for why, n in stats.items()])})
     recheck(state, now, open_ids)
