@@ -45,8 +45,8 @@
    "batch": "2026-12-30"
   }
  ],
- "last_run": "2027-01-01T16:22:53.318761+00:00",
- "last_batch": "2027-01-01",
+ "last_run": "2027-01-02T15:06:04.637515+00:00",
+ "last_batch": "2027-01-02",
  "sources": [
   {
    "name": "Google for Jobs (JSearch)",
@@ -61,7 +61,7 @@
   {
    "name": "Filtering",
    "ok": true,
-   "detail": "1 added, 2 not a suitable role"
+   "detail": "0 added, 3 not a suitable role"
   }
  ],
  "filtered": [
@@ -84,6 +84,16 @@
    "source": "Company careers (SmartRecruiters)",
    "posted_at": "2026-10-19T08:27:55.867Z",
    "reason": "Not an internship, trainee or graduate program"
+  },
+  {
+   "title": "Data Engineer-Data Platforms-Databricks Internships",
+   "company": "IBM",
+   "location": "Egypt",
+   "city": "Other / Egypt",
+   "url": "https://www.founditgulf.com/job/data-engineer-data-platforms-databricks-internships-ibm-egypt-70519011",
+   "source": "Foundit (via Google for Jobs)",
+   "posted_at": null,
+   "reason": "Another discipline (by job title)"
   }
  ]
 }
